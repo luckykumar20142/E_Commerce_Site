@@ -1,54 +1,82 @@
-@page "/cart"
+﻿@page "/cart"
 @attribute [Authorize]
 @inject ShopApiClient Api
 @inject NavigationManager Nav
 
-<PageTitle>Cart · ECB</PageTitle>
-<h1 class="h3">Cart</h1>
-@if (!string.IsNullOrEmpty(error))
+<PageTitle>Cart · QuickShoppingKart</PageTitle>
+
+@if (!string.IsNullOrEmpty(error) && items is null)
 {
     <div class="alert alert-danger">@error</div>
 }
 else if (items is null)
 {
-    <p>Loading…</p>
+    <div class="row g-3">
+        <div class="col-12 col-lg-8"><div class="skeleton" style="height:220px"></div></div>
+        <div class="col-12 col-lg-4"><div class="skeleton" style="height:220px"></div></div>
+    </div>
 }
 else if (items.Count == 0)
 {
-    <div class="alert alert-secondary">Your cart is empty. <a href="">Continue shopping</a></div>
+    <div class="qsk-panel empty-state">
+        <Icon Name="cart" Stroke="1.1" />
+        <h1 class="h4">Your cart is empty</h1>
+        <p class="text-muted">Add items to it now and they will show up here.</p>
+        <a class="btn btn-primary btn-lg px-5" href="">Shop now</a>
+    </div>
 }
 else
 {
-    <div class="table-responsive">
-        <table class="table align-middle">
-            <thead><tr><th>Item</th><th>Price</th><th>Qty</th><th>Total</th></tr></thead>
-            <tbody>
-            @foreach (var item in items)
-            {
-                <tr>
-                    <td>
-                        <div class="d-flex gap-2 align-items-center">
-                            <img src="@item.ImageUrl" alt="" width="56" height="56" class="rounded" />
-                            <a href="@($"product/{item.ProductId}")">@item.Name</a>
+    <div class="row g-3 align-items-start">
+        <div class="col-12 col-lg-8">
+            <div class="card">
+                <div class="d-flex justify-content-between align-items-center px-4 py-3 border-bottom">
+                    <h1 class="h5 mb-0 fw-bold">My Cart (@ItemCount)</h1>
+                    <span class="small text-muted d-flex align-items-center gap-1"><Icon Name="truck" Class="text-success" Stroke="2" /> Free delivery on this order</span>
+                </div>
+                @if (!string.IsNullOrEmpty(error))
+                {
+                    <div class="alert alert-danger m-3">@error</div>
+                }
+                @foreach (var item in items)
+                {
+                    <div class="cart-item">
+                        <a href="@($"product/{item.ProductId}")"><img src="@item.ImageUrl" alt="@item.Name" /></a>
+                        <div>
+                            <a class="name" href="@($"product/{item.ProductId}")">@item.Name</a>
+                            <div class="mt-1"><span class="price">₹@item.Price.ToString("N0")</span></div>
+                            @if (item.Stock <= 5)
+                            {
+                                <div class="stock-low small mt-1">Only @item.Stock left in stock</div>
+                            }
+                            <div class="d-flex align-items-center gap-3 mt-2">
+                                <div class="qty-stepper">
+                                    <button disabled="@(item.Quantity <= 1 || busy)" @onclick="() => Change(item, item.Quantity - 1)" aria-label="Decrease quantity">−</button>
+                                    <span>@item.Quantity</span>
+                                    <button disabled="@(item.Quantity >= item.Stock || busy)" @onclick="() => Change(item, item.Quantity + 1)" aria-label="Increase quantity">+</button>
+                                </div>
+                                <button class="cart-remove" disabled="@busy" @onclick="() => Change(item, 0)">Remove</button>
+                            </div>
                         </div>
-                    </td>
-                    <td>₹@item.Price.ToString("N0")</td>
-                    <td>
-                        <div class="d-flex gap-1">
-                            <button class="btn btn-sm btn-outline-secondary" @onclick="() => Change(item, item.Quantity - 1)">-</button>
-                            <span class="px-2">@item.Quantity</span>
-                            <button class="btn btn-sm btn-outline-secondary" @onclick="() => Change(item, item.Quantity + 1)">+</button>
-                        </div>
-                    </td>
-                    <td>₹@((item.Price * item.Quantity).ToString("N0"))</td>
-                </tr>
-            }
-            </tbody>
-        </table>
-    </div>
-    <div class="d-flex justify-content-between align-items-center">
-        <strong>Subtotal ₹@items.Sum(i => i.Price * i.Quantity).ToString("N0")</strong>
-        <a class="btn btn-primary" href="checkout">Checkout</a>
+                        <div class="text-end fw-bold">₹@((item.Price * item.Quantity).ToString("N0"))</div>
+                    </div>
+                }
+                <div class="d-flex justify-content-end px-4 py-3 border-top bg-white" style="border-radius:0 0 10px 10px">
+                    <a class="btn btn-sun btn-lg px-5" href="checkout">Place order</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-lg-4">
+            <div class="card price-card">
+                <h2>Price details</h2>
+                <div class="price-rows">
+                    <div class="row-line"><span>Price (@ItemCount @(ItemCount == 1 ? "item" : "items"))</span><span>₹@Subtotal.ToString("N0")</span></div>
+                    <div class="row-line"><span>Delivery charges</span><span class="free">FREE</span></div>
+                    <div class="row-line price-total"><span>Total amount</span><span>₹@Subtotal.ToString("N0")</span></div>
+                </div>
+            </div>
+            <div class="secure-note"><Icon Name="shield" /> Safe and secure payments. 100% authentic products from approved sellers.</div>
+        </div>
     </div>
 }
 
@@ -56,20 +84,37 @@ else
     private List<CartItemDto>? items;
     private string? error;
     private bool loaded;
+    private bool busy;
+
+    private int ItemCount => items?.Sum(i => i.Quantity) ?? 0;
+    private decimal Subtotal => items?.Sum(i => i.Price * i.Quantity) ?? 0;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender || loaded) return;
         loaded = true;
-        items = await Api.GetCartAsync();
+        try
+        {
+            items = await Api.GetCartAsync();
+        }
+        catch
+        {
+            items = null;
+        }
         error = items is null ? "Please sign in to view your cart." : null;
         StateHasChanged();
     }
 
     private async Task Change(CartItemDto item, int qty)
     {
+        busy = true;
         var (cart, err) = await Api.UpdateCartAsync(item.Id, qty);
+        busy = false;
         if (err is not null) error = err;
-        else items = cart;
+        else
+        {
+            error = null;
+            items = cart;
+        }
     }
 }

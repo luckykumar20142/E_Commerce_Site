@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Identity;
+﻿using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace ECB.Web.Data;
@@ -28,10 +28,25 @@ public static class SeedData
         }
 
         var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-        await EnsureUser(users, db, "admin@ecb.local", "ECB Admin", AppRoles.Admin, null);
-        await EnsureUser(users, db, "ops@ecb.local", "Platform Ops", AppRoles.Ops, null);
-        var seller = await EnsureUser(users, db, "seller@ecb.local", "Demo Seller", AppRoles.Seller, "ECB Official Store");
-        await EnsureUser(users, db, "customer@ecb.local", "Demo Customer", AppRoles.Customer, null);
+        foreach (var who in new[] { "admin", "ops", "seller", "customer" })
+        {
+            await RenameDemoUser(users, $"{who}@ecb.local", $"{who}@quickshoppingkart.local");
+        }
+        await EnsureUser(users, db, "admin@quickshoppingkart.local", "QuickShoppingKart Admin", AppRoles.Admin, null);
+        await EnsureUser(users, db, "ops@quickshoppingkart.local", "Platform Ops", AppRoles.Ops, null);
+        var seller = await EnsureUser(users, db, "seller@quickshoppingkart.local", "Demo Seller", AppRoles.Seller, "QuickShoppingKart Official Store");
+        await EnsureUser(users, db, "customer@quickshoppingkart.local", "Demo Customer", AppRoles.Customer, null);
+
+        // Rebrand data created by earlier versions
+        foreach (var profile in await db.SellerProfiles.Where(s => s.ShopName == "ECB Official Store").ToListAsync())
+        {
+            profile.ShopName = "QuickShoppingKart Official Store";
+        }
+        foreach (var product in await db.Products.Where(p => p.Brand == "ECB Press").ToListAsync())
+        {
+            product.Brand = "QSK Press";
+        }
+        await db.SaveChangesAsync();
 
         if (!await db.PlatformSettings.AnyAsync())
         {
@@ -64,7 +79,7 @@ public static class SeedData
                 P(seller.Id, cats["beauty"].Id, "Vitamin C serum 30ml", "Brightening daily serum for all skin types.", "GlowNote", 899, 1199, 60, 4.7, 155),
                 P(seller.Id, cats["sports"].Id, "Yoga mat 6mm", "Non-slip TPE mat with carry strap.", "FlexForm", 1099, 1499, 50, 4.4, 88),
                 P(seller.Id, cats["sports"].Id, "Adjustable dumbbells 20kg", "Pair of adjustable home gym dumbbells.", "IronDaily", 6999, 8499, 12, 4.3, 39),
-                P(seller.Id, cats["books"].Id, "The Marketplace Playbook", "Practical guide to selling online.", "ECB Press", 499, null, 200, 4.8, 22),
+                P(seller.Id, cats["books"].Id, "The Marketplace Playbook", "Practical guide to selling online.", "QSK Press", 499, null, 200, 4.8, 22),
                 P(seller.Id, cats["books"].Id, "Home cooking in 30 minutes", "Weeknight recipes with pantry staples.", "Kitchen Press", 399, 499, 150, 4.2, 17)
             );
         }
@@ -89,6 +104,19 @@ public static class SeedData
         IsActive = true,
         CreatedAt = DateTime.UtcNow.AddDays(-Random.Shared.Next(2, 40))
     };
+
+    private static async Task RenameDemoUser(UserManager<ApplicationUser> users, string oldEmail, string newEmail)
+    {
+        var user = await users.FindByEmailAsync(oldEmail);
+        if (user is null || await users.FindByEmailAsync(newEmail) is not null)
+        {
+            return;
+        }
+        user.Email = newEmail;
+        user.UserName = newEmail;
+        if (user.FullName == "ECB Admin") user.FullName = "QuickShoppingKart Admin";
+        await users.UpdateAsync(user);
+    }
 
     private static async Task<ApplicationUser> EnsureUser(UserManager<ApplicationUser> users, ApplicationDbContext db,
         string email, string name, string role, string? shop)

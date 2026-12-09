@@ -3,31 +3,57 @@
 <div class="store-shell">
     <NavMenu />
     <main class="store-main">
-        <div class="container-xl py-4 py-md-5">
+        <div class="container-xl py-3 py-md-4">
             @Body
         </div>
     </main>
-    <footer class="store-footer">
-        <div class="container-xl">
+    <footer class="qsk-footer">
+        <div class="qsk-footer-trust">
+            <div class="container-xl">
+                <div><Icon Name="truck" /><span><strong>Free delivery</strong> on every order</span></div>
+                <div><Icon Name="lock" /><span><strong>Secure payments</strong> powered by Razorpay</span></div>
+                <div><Icon Name="box" /><span><strong>Live tracking</strong> from packing to doorstep</span></div>
+                <div><Icon Name="store" /><span><strong>Trusted sellers</strong> approved by our team</span></div>
+            </div>
+        </div>
+        <div class="container-xl qsk-footer-main">
             <div class="row g-4">
-                <div class="col-12 col-md-4">
-                    <div class="footer-brand">ECB</div>
-                    <p class="mb-0 footer-muted">A curated marketplace for everyday essentials.</p>
+                <div class="col-12 col-lg-4">
+                    <BrandLogo Footer="true" />
+                    <p class="qsk-footer-muted mt-3 mb-0">Everyday essentials, gadgets and more from sellers you can trust, delivered quickly to your door.</p>
                 </div>
-                <div class="col-6 col-md-4">
-                    <div class="footer-heading">Shop</div>
+                <div class="col-6 col-md-3 col-lg-2">
+                    <div class="qsk-footer-heading">Shop</div>
                     <a href="">All products</a>
-                    <a href="orders">Track an order</a>
-                    <a href="cart">Your bag</a>
+                    @foreach (var c in Icon.Categories.Take(4))
+                    {
+                        <a href="@($"?cat={c.Slug}")">@c.Name</a>
+                    }
                 </div>
-                <div class="col-6 col-md-4">
-                    <div class="footer-heading">Account</div>
+                <div class="col-6 col-md-3 col-lg-2">
+                    <div class="qsk-footer-heading">Your account</div>
                     <a href="Account/Login" data-enhance-nav="false">Sign in</a>
                     <a href="Account/Register" data-enhance-nav="false">Create account</a>
-                    <a href="seller/products">Sell on ECB</a>
+                    <a href="orders">Your orders</a>
+                    <a href="cart">Your cart</a>
+                </div>
+                <div class="col-6 col-md-3 col-lg-2">
+                    <div class="qsk-footer-heading">Sell</div>
+                    <a href="seller/products">Sell on QuickShoppingKart</a>
+                    <a href="seller/earnings">Seller payouts</a>
+                </div>
+                <div class="col-6 col-md-3 col-lg-2">
+                    <div class="qsk-footer-heading">Help</div>
+                    <a href="orders">Track an order</a>
+                    <a href="Account/Manage" data-enhance-nav="false">Manage account</a>
                 </div>
             </div>
-            <div class="footer-bottom">© @DateTime.UtcNow.Year ECB. All rights reserved.</div>
+        </div>
+        <div class="qsk-footer-bottom">
+            <div class="container-xl">
+                <span>© @DateTime.UtcNow.Year QuickShoppingKart. All rights reserved.</span>
+                <span class="qsk-pay"><Icon Name="lock" /> 100% secure checkout</span>
+            </div>
         </div>
     </footer>
 </div>

@@ -1,8 +1,8 @@
-@page "/orders/{OrderId:int}"
+﻿@page "/orders/{OrderId:int}"
 @attribute [Authorize]
 @inject ShopApiClient Api
 
-<PageTitle>Track order · ECB</PageTitle>
+<PageTitle>Track order · QuickShoppingKart</PageTitle>
 @if (order is null)
 {
     <p>@(error ?? "Loading…")</p>

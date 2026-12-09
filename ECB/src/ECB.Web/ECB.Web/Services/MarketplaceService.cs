@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using ECB.Web.Client.Models;
 using ECB.Web.Data;
 using Microsoft.EntityFrameworkCore;
@@ -169,7 +169,7 @@ public class MarketplaceService(ApplicationDbContext db, RazorpayService razorpa
         var rate = setting.CommissionPercent;
         var order = new ShopOrder
         {
-            OrderNumber = $"ECB{DateTime.UtcNow:yyMMddHHmmss}{Random.Shared.Next(10, 99)}",
+            OrderNumber = $"QSK{DateTime.UtcNow:yyMMddHHmmss}{Random.Shared.Next(10, 99)}",
             UserId = userId,
             Status = OrderStatuses.PendingPayment,
             CommissionPercent = rate,

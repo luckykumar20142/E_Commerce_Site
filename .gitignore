@@ -1,0 +1,7 @@
+# Local helper scripts and logs (not part of the app)
+/*.bat
+/*_log.txt
+/Claude outputs/
+*.db
+*.db-shm
+*.db-wal

@@ -1,10 +1,10 @@
-@page "/checkout"
+﻿@page "/checkout"
 @attribute [Authorize]
 @inject ShopApiClient Api
 @inject NavigationManager Nav
 @inject IJSRuntime JS
 
-<PageTitle>Checkout · ECB</PageTitle>
+<PageTitle>Checkout · QuickShoppingKart</PageTitle>
 <h1 class="h3">Checkout</h1>
 <p class="text-muted">Enter your delivery details to complete the order.</p>
 @if (!string.IsNullOrEmpty(error))

@@ -1,18 +1,61 @@
 ﻿@page "/"
 @inject ShopApiClient Api
+@inject NavigationManager Nav
 
-<PageTitle>Shop · ECB</PageTitle>
+<PageTitle>@PageHeading · QuickShoppingKart</PageTitle>
 
-<div class="store-hero">
-    <h1 class="h3 mb-2">Thoughtful goods, delivered</h1>
-    <p>Browse by category, brand, price and rating. Secure checkout when you are ready.</p>
-</div>
+@if (IsLanding)
+{
+    <section class="qsk-hero">
+        <span class="qsk-hero-tag">NEW ON QUICKSHOPPINGKART</span>
+        <h1>Everything you need, delivered quickly to your door</h1>
+        <p>Shop electronics, fashion, home essentials and more from approved sellers, with secure checkout and live order tracking.</p>
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-sun btn-lg" href="#products">Shop now</a>
+            <a class="btn btn-outline-light btn-lg" href="seller/products">Start selling</a>
+        </div>
+        <svg class="qsk-hero-art" viewBox="0 0 420 300" aria-hidden="true">
+            <circle cx="300" cy="150" r="140" fill="rgba(255,255,255,.06)" />
+            <circle cx="300" cy="150" r="95" fill="rgba(255,255,255,.07)" />
+            <rect x="180" y="95" width="120" height="150" rx="16" fill="#ffc845" transform="rotate(-8 240 170)" />
+            <path d="M212 108v-18a28 28 0 0 1 56 0v18" fill="none" stroke="#063f44" stroke-width="9" stroke-linecap="round" transform="rotate(-8 240 170)" />
+            <path d="M250 135l-30 40h20l-8 32 30-40h-20z" fill="#063f44" transform="rotate(-8 240 170)" />
+            <rect x="285" y="150" width="96" height="112" rx="14" fill="#fff" transform="rotate(10 333 206)" />
+            <rect x="303" y="172" width="60" height="8" rx="4" fill="#d5e9ea" transform="rotate(10 333 206)" />
+            <rect x="303" y="190" width="40" height="8" rx="4" fill="#d5e9ea" transform="rotate(10 333 206)" />
+            <rect x="303" y="222" width="52" height="18" rx="9" fill="#0a6c74" transform="rotate(10 333 206)" />
+            <circle cx="160" cy="80" r="10" fill="#ffc845" />
+            <circle cx="395" cy="60" r="6" fill="rgba(255,255,255,.5)" />
+            <circle cx="150" cy="250" r="5" fill="rgba(255,255,255,.4)" />
+        </svg>
+    </section>
 
-<div class="row g-4">
+    <nav class="qsk-cats" aria-label="Shop by category">
+        @foreach (var c in Icon.Categories)
+        {
+            <a class="qsk-cat" href="@($"?cat={c.Slug}")">
+                <span class="qsk-cat-icon"><Icon Name="@c.Icon" /></span>
+                <span>@c.Name</span>
+            </a>
+        }
+    </nav>
+
+    <div class="qsk-trust">
+        <div class="qsk-trust-item"><Icon Name="truck" /><div><strong>Free delivery</strong><small>On every order, no minimum</small></div></div>
+        <div class="qsk-trust-item"><Icon Name="shield" /><div><strong>Secure payments</strong><small>UPI, cards &amp; netbanking via Razorpay</small></div></div>
+        <div class="qsk-trust-item"><Icon Name="box" /><div><strong>Track every order</strong><small>From packing to your doorstep</small></div></div>
+        <div class="qsk-trust-item"><Icon Name="store" /><div><strong>Approved sellers</strong><small>Every shop is reviewed by us</small></div></div>
+    </div>
+}
+
+<div class="row g-3" id="products">
     <div class="col-12 col-lg-3">
         <div class="card filter-card">
             <div class="card-body">
-                <h2 class="h6 mb-3">Refine</h2>
+                <div class="filter-head">
+                    <h2>Filters</h2>
+                    <button class="filter-clear" @onclick="ClearAsync">Clear all</button>
+                </div>
                 <label class="form-label">Search</label>
                 <InputText class="form-control mb-2" @bind-Value="q" placeholder="Name, brand, keyword" />
                 <label class="form-label">Category</label>
@@ -37,97 +80,128 @@
                         }
                     }
                 </select>
-                <div class="row g-2">
-                    <div class="col-6">
-                        <label class="form-label">Min ₹</label>
-                        <InputNumber class="form-control" @bind-Value="minPrice" />
-                    </div>
-                    <div class="col-6">
-                        <label class="form-label">Max ₹</label>
-                        <InputNumber class="form-control" @bind-Value="maxPrice" />
-                    </div>
+                <label class="form-label">Price (₹)</label>
+                <div class="d-flex gap-2 align-items-center mb-2">
+                    <InputNumber class="form-control" @bind-Value="minPrice" placeholder="Min" />
+                    <span class="text-muted">to</span>
+                    <InputNumber class="form-control" @bind-Value="maxPrice" placeholder="Max" />
                 </div>
-                <label class="form-label mt-2">Min rating</label>
+                <label class="form-label">Customer rating</label>
                 <select class="form-select mb-2" @bind="minRating">
-                    <option value="0">Any</option>
-                    <option value="3">3★ & up</option>
-                    <option value="4">4★ & up</option>
-                    <option value="4.5">4.5★ & up</option>
+                    <option value="0">Any rating</option>
+                    <option value="3">3★ &amp; above</option>
+                    <option value="4">4★ &amp; above</option>
+                    <option value="4.5">4.5★ &amp; above</option>
                 </select>
-                <div class="form-check mb-2">
+                <div class="form-check my-2">
                     <InputCheckbox class="form-check-input" @bind-Value="inStock" id="inStock" />
-                    <label class="form-check-label" for="inStock">In stock only</label>
+                    <label class="form-check-label" for="inStock">Show in-stock items only</label>
                 </div>
-                <label class="form-label">Sort</label>
-                <select class="form-select mb-3" @bind="sort">
-                    <option value="featured">Featured</option>
-                    <option value="price_asc">Price: low to high</option>
-                    <option value="price_desc">Price: high to low</option>
-                    <option value="newest">Newest</option>
-                    <option value="rating">Customer rating</option>
-                </select>
-                <button class="btn btn-primary w-100" @onclick="LoadAsync">Apply</button>
+                <button class="btn btn-primary w-100 mt-1" @onclick="ApplyAsync">Apply filters</button>
             </div>
         </div>
     </div>
     <div class="col-12 col-lg-9">
-        <div class="d-flex justify-content-between align-items-center mb-3">
-            <h1 class="h4 mb-0 fw-semibold">All products</h1>
-            @if (pageData is not null)
+        <div class="qsk-results">
+            <div class="qsk-toolbar">
+                <div>
+                    <h1>@PageHeading</h1>
+                    @if (pageData is not null)
+                    {
+                        <span class="count">@pageData.Total @(pageData.Total == 1 ? "item" : "items")</span>
+                    }
+                </div>
+                <div class="qsk-sort">
+                    <span>Sort by</span>
+                    @foreach (var (key, label) in SortOptions)
+                    {
+                        <button class="@(sort == key ? "active" : null)" @onclick="() => SortAsync(key)">@label</button>
+                    }
+                </div>
+            </div>
+            @if (!string.IsNullOrEmpty(error))
             {
-                <span class="text-muted small">@pageData.Total items</span>
+                <div class="alert alert-danger m-3">@error</div>
+            }
+            else if (pageData is null)
+            {
+                <div class="row g-3 qsk-grid">
+                    @for (var i = 0; i < 6; i++)
+                    {
+                        <div class="col-6 col-md-4">
+                            <div class="skeleton" style="aspect-ratio:1"></div>
+                            <div class="skeleton mt-2" style="height:14px;width:70%"></div>
+                            <div class="skeleton mt-2" style="height:14px;width:40%"></div>
+                        </div>
+                    }
+                </div>
+            }
+            else if (pageData.Items.Count == 0)
+            {
+                <div class="empty-state">
+                    <Icon Name="search" Stroke="1.2" />
+                    <h2 class="h5">No products found</h2>
+                    <p class="text-muted">Try a different search or clear the filters.</p>
+                    <button class="btn btn-outline-primary" @onclick="ClearAsync">Clear filters</button>
+                </div>
+            }
+            else
+            {
+                <div class="row g-2 qsk-grid">
+                    @foreach (var p in pageData.Items)
+                    {
+                        <div class="col-6 col-md-4">
+                            <a class="product-card" href="@($"product/{p.Id}")">
+                                @if (p.CompareAtPrice is decimal compare && compare > p.Price)
+                                {
+                                    <span class="pc-flag">@Off(p.Price, compare)% OFF</span>
+                                }
+                                <div class="pc-img"><img src="@p.ImageUrl" alt="@p.Name" loading="lazy" /></div>
+                                @if (p.Stock <= 0)
+                                {
+                                    <div class="pc-oos">Out of stock</div>
+                                }
+                                <div class="pc-body">
+                                    <div class="pc-brand">@p.Brand</div>
+                                    <div class="pc-name">@p.Name</div>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="rating-pill">@p.Rating.ToString("0.0") <svg viewBox="0 0 24 24" fill="currentColor"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z" /></svg></span>
+                                        <span class="rating-count">(@p.ReviewCount.ToString("N0"))</span>
+                                    </div>
+                                    <div class="pc-price-row">
+                                        <span class="price">₹@p.Price.ToString("N0")</span>
+                                        @if (p.CompareAtPrice is decimal was && was > p.Price)
+                                        {
+                                            <span class="compare">₹@was.ToString("N0")</span>
+                                            <span class="off">@Off(p.Price, was)% off</span>
+                                        }
+                                    </div>
+                                    <div class="pc-delivery">Free delivery</div>
+                                </div>
+                            </a>
+                        </div>
+                    }
+                </div>
+                <div class="d-flex justify-content-center align-items-center gap-3 pb-3">
+                    <button class="btn btn-outline-primary btn-sm px-3" disabled="@(pageNumber <= 1)" @onclick="Prev">‹ Previous</button>
+                    <span class="small fw-semibold">Page @pageNumber of @Math.Max(1, (int)Math.Ceiling(pageData.Total / (double)pageData.PageSize))</span>
+                    <button class="btn btn-outline-primary btn-sm px-3" disabled="@(pageNumber * pageData.PageSize >= pageData.Total)" @onclick="Next">Next ›</button>
+                </div>
             }
         </div>
-        @if (!string.IsNullOrEmpty(error))
-        {
-            <div class="alert alert-danger">@error</div>
-        }
-        else if (pageData is null)
-        {
-            <p>Loading products…</p>
-        }
-        else if (pageData.Items.Count == 0)
-        {
-            <div class="alert alert-secondary">No products match these filters.</div>
-        }
-        else
-        {
-            <div class="row g-3">
-                @foreach (var p in pageData.Items)
-                {
-                    <div class="col-6 col-md-4">
-                        <a class="card product-card h-100 text-decoration-none text-dark position-relative" href="@($"product/{p.Id}")">
-                            @if (p.CompareAtPrice is decimal compare && compare > p.Price)
-                            {
-                                <span class="sale-badge">Save @(((compare - p.Price) / compare * 100).ToString("0"))%</span>
-                            }
-                            <img src="@p.ImageUrl" alt="@p.Name" />
-                            <div class="card-body">
-                                <div class="product-meta mb-1">@p.Brand</div>
-                                <div class="fw-medium mb-1">@p.Name</div>
-                                <div class="d-flex align-items-baseline gap-2">
-                                    <span class="price">₹@p.Price.ToString("N0")</span>
-                                    @if (p.CompareAtPrice is decimal was)
-                                    {
-                                        <span class="compare">₹@was.ToString("N0")</span>
-                                    }
-                                </div>
-                                <div class="small text-muted mt-1">@p.Rating.ToString("0.0") · @p.ReviewCount reviews</div>
-                            </div>
-                        </a>
-                    </div>
-                }
-            </div>
-            <div class="d-flex justify-content-center gap-2 mt-4">
-                <button class="btn btn-outline-primary btn-sm" disabled="@(pageNumber <= 1)" @onclick="Prev">Previous</button>
-                <span class="align-self-center small">Page @pageNumber</span>
-                <button class="btn btn-outline-primary btn-sm" disabled="@(pageData.Items.Count < pageData.PageSize)" @onclick="Next">Next</button>
-            </div>
-        }
     </div>
 </div>
 
 @code {
+    [SupplyParameterFromQuery(Name = "q")] public string? QueryText { get; set; }
+    [SupplyParameterFromQuery(Name = "cat")] public string? CategorySlug { get; set; }
+
+    private static readonly (string Key, string Label)[] SortOptions =
+    [
+        ("featured", "Relevance"), ("rating", "Popularity"), ("price_asc", "Price: Low to High"),
+        ("price_desc", "Price: High to Low"), ("newest", "Newest First")
+    ];
+
     private FilterOptionsDto? filters;
     private PagedProductsDto? pageData;
     private string? error;
@@ -142,6 +216,42 @@
     private int pageNumber = 1;
     private bool loaded;
 
+    private bool IsLanding => string.IsNullOrWhiteSpace(QueryText) && string.IsNullOrWhiteSpace(CategorySlug);
+
+    private string PageHeading
+    {
+        get
+        {
+            if (!string.IsNullOrWhiteSpace(q)) return $"Results for “{q}”";
+            var c = filters?.Categories.FirstOrDefault(x => x.Id == categoryId);
+            if (c is not null) return c.Name;
+            if (!string.IsNullOrWhiteSpace(CategorySlug))
+            {
+                var known = Icon.Categories.FirstOrDefault(x => x.Slug == CategorySlug).Name;
+                if (known is not null) return known;
+            }
+            return "Top picks for you";
+        }
+    }
+
+    private static string Off(decimal price, decimal was) => ((was - price) / was * 100).ToString("0");
+
+    protected override async Task OnParametersSetAsync()
+    {
+        q = QueryText ?? "";
+        categoryId = 0;
+        brand = "";
+        minPrice = maxPrice = null;
+        minRating = 0;
+        inStock = false;
+        pageNumber = 1;
+        if (loaded)
+        {
+            ResolveCategory();
+            await LoadAsync();
+        }
+    }
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender || loaded)
@@ -149,9 +259,23 @@
             return;
         }
         loaded = true;
-        filters = await Api.GetFiltersAsync();
+        try
+        {
+            filters = await Api.GetFiltersAsync();
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+        }
+        ResolveCategory();
         await LoadAsync();
         StateHasChanged();
+    }
+
+    private void ResolveCategory()
+    {
+        if (filters is null || string.IsNullOrWhiteSpace(CategorySlug)) return;
+        categoryId = filters.Categories.FirstOrDefault(c => c.Slug == CategorySlug)?.Id ?? 0;
     }
 
     private async Task LoadAsync()
@@ -169,13 +293,44 @@
             pageData = await Api.SearchAsync(qs);
             if (pageData is null)
             {
-                error = "Could not load the catalog. Is SQL Server LocalDB running?";
+                error = "We couldn't load products right now. Please try again in a moment.";
             }
         }
         catch (Exception ex)
         {
             error = ex.Message;
         }
+    }
+
+    private async Task ApplyAsync()
+    {
+        pageNumber = 1;
+        await LoadAsync();
+    }
+
+    private async Task SortAsync(string key)
+    {
+        sort = key;
+        pageNumber = 1;
+        await LoadAsync();
+    }
+
+    private async Task ClearAsync()
+    {
+        if (!IsLanding)
+        {
+            Nav.NavigateTo("");
+            return;
+        }
+        q = "";
+        categoryId = 0;
+        brand = "";
+        minPrice = maxPrice = null;
+        minRating = 0;
+        inStock = false;
+        sort = "featured";
+        pageNumber = 1;
+        await LoadAsync();
     }
 
     private async Task Prev()

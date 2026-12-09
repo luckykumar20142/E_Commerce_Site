@@ -1,41 +1,126 @@
-@page "/product/{ProductId:int}"
+﻿@page "/product/{ProductId:int}"
 @inject ShopApiClient Api
 @inject NavigationManager Nav
 
-<PageTitle>@(product?.Name ?? "Product") · ECB</PageTitle>
+<PageTitle>@(product?.Name ?? "Product") · QuickShoppingKart</PageTitle>
 
 @if (product is null)
 {
-    <p>@(error ?? "Loading…")</p>
+    @if (error is not null)
+    {
+        <div class="qsk-panel empty-state">
+            <Icon Name="search" Stroke="1.2" />
+            <h1 class="h5">@error</h1>
+            <a class="btn btn-primary mt-2" href="">Continue shopping</a>
+        </div>
+    }
+    else
+    {
+        <div class="row g-4">
+            <div class="col-12 col-md-5"><div class="skeleton" style="aspect-ratio:1"></div></div>
+            <div class="col-12 col-md-7">
+                <div class="skeleton" style="height:28px;width:70%"></div>
+                <div class="skeleton mt-3" style="height:18px;width:40%"></div>
+                <div class="skeleton mt-4" style="height:40px;width:50%"></div>
+            </div>
+        </div>
+    }
 }
 else
 {
-    <div class="row g-4">
-        <div class="col-12 col-md-5">
-            <img class="img-fluid rounded shadow-sm w-100" src="@product.ImageUrl" alt="@product.Name" />
-        </div>
-        <div class="col-12 col-md-7">
-            <div class="product-meta mb-2">@product.Brand · @product.CategoryName</div>
-            <h1 class="h3 mb-2">@product.Name</h1>
-            <div class="text-muted mb-3">Sold by @product.ShopName · @product.Rating.ToString("0.0") from @product.ReviewCount reviews</div>
-            <div class="mb-3">
-                <span class="fs-3 price">₹@product.Price.ToString("N0")</span>
-                @if (product.CompareAtPrice is decimal compare)
-                {
-                    <span class="compare ms-2">₹@compare.ToString("N0")</span>
-                }
+    <nav class="qsk-crumbs" aria-label="Breadcrumb">
+        <a href="">Home</a> ›
+        <a href="@($"?cat={CategorySlug}")">@product.CategoryName</a> ›
+        <span>@product.Name</span>
+    </nav>
+    <div class="qsk-panel">
+        <div class="row g-4">
+            <div class="col-12 col-md-5">
+                <div class="pd-gallery">
+                    <div class="pd-image"><img src="@product.ImageUrl" alt="@product.Name" /></div>
+                    <div class="pd-actions">
+                        <button class="btn btn-sun" disabled="@(product.Stock <= 0 || busy)" @onclick="() => Add(false)"><Icon Name="cart" Stroke="2" /> Add to cart</button>
+                        <button class="btn btn-primary" disabled="@(product.Stock <= 0 || busy)" @onclick="() => Add(true)"><Icon Name="bolt" Stroke="2" /> Buy now</button>
+                    </div>
+                </div>
             </div>
-            <p>@product.Description</p>
-            <p class="@(product.Stock > 0 ? "text-success" : "text-danger")">
-                @(product.Stock > 0 ? $"{product.Stock} in stock" : "Out of stock")
-            </p>
-            @if (!string.IsNullOrEmpty(message))
-            {
-                <div class="alert alert-info">@message</div>
-            }
-            <div class="d-flex gap-2">
-                <InputNumber class="form-control" style="max-width:6rem" @bind-Value="qty" min="1" />
-                <button class="btn btn-primary" disabled="@(product.Stock <= 0)" @onclick="Add">Add to cart</button>
+            <div class="col-12 col-md-7">
+                <div class="qsk-eyebrow">@product.Brand</div>
+                <h1 class="pd-title">@product.Name</h1>
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <span class="rating-pill">@product.Rating.ToString("0.0") <svg viewBox="0 0 24 24" fill="currentColor"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z" /></svg></span>
+                    <span class="rating-count">@product.ReviewCount.ToString("N0") ratings</span>
+                </div>
+
+                @if (product.CompareAtPrice is decimal was && was > product.Price)
+                {
+                    <div class="pd-special mt-3">Special price</div>
+                }
+                <div class="pd-price">
+                    <span class="price">₹@product.Price.ToString("N0")</span>
+                    @if (product.CompareAtPrice is decimal compare && compare > product.Price)
+                    {
+                        <span class="compare">₹@compare.ToString("N0")</span>
+                        <span class="off">@(((compare - product.Price) / compare * 100).ToString("0"))% off</span>
+                    }
+                </div>
+                <div class="pd-tax mb-3">Inclusive of all taxes · Free delivery</div>
+
+                @if (product.Stock <= 0)
+                {
+                    <div class="stock-out">Currently out of stock</div>
+                }
+                else if (product.Stock <= 5)
+                {
+                    <div class="stock-low">Hurry, only @product.Stock left</div>
+                }
+                else
+                {
+                    <div class="stock-ok">In stock</div>
+                }
+
+                @if (product.Stock > 0)
+                {
+                    <div class="d-flex align-items-center gap-3 mt-3">
+                        <span class="fw-semibold small text-muted">Quantity</span>
+                        <div class="qty-stepper">
+                            <button disabled="@(qty <= 1)" @onclick="() => qty--" aria-label="Decrease quantity">−</button>
+                            <span>@qty</span>
+                            <button disabled="@(qty >= Math.Min(product.Stock, 10))" @onclick="() => qty++" aria-label="Increase quantity">+</button>
+                        </div>
+                    </div>
+                }
+
+                @if (!string.IsNullOrEmpty(message))
+                {
+                    <div class="alert alert-warning mt-3 mb-0 d-flex justify-content-between align-items-center gap-2">
+                        <span>@message</span>
+                        @if (needsLogin)
+                        {
+                            <a class="btn btn-sm btn-primary" href="@LoginUrl" data-enhance-nav="false">Sign in</a>
+                        }
+                    </div>
+                }
+
+                <div class="pd-block mt-4">
+                    <h2>Why shop with us</h2>
+                    <ul class="pd-perks">
+                        <li><Icon Name="truck" /> <span><strong>Free delivery</strong> on this item</span></li>
+                        <li><Icon Name="lock" /> <span><strong>Secure payment</strong> by UPI, cards or netbanking via Razorpay</span></li>
+                        <li><Icon Name="box" /> <span><strong>Live order tracking</strong> from packing to delivery</span></li>
+                    </ul>
+                </div>
+
+                <div class="pd-block">
+                    <h2>Product details</h2>
+                    <p class="mb-0" style="white-space:pre-line">@product.Description</p>
+                </div>
+
+                <div class="pd-block pb-0">
+                    <h2>Seller</h2>
+                    <span class="seller-chip"><Icon Name="store" Class="me-1" /> @product.ShopName</span>
+                    <div class="small text-muted mt-1">Approved QuickShoppingKart seller</div>
+                </div>
             </div>
         </div>
     </div>
@@ -46,13 +131,24 @@ else
     private ProductDetailDto? product;
     private string? error;
     private string? message;
+    private bool needsLogin;
+    private bool busy;
     private int qty = 1;
     private bool loaded;
 
-    protected override async Task OnParametersSetAsync()
+    private string CategorySlug =>
+        Icon.Categories.FirstOrDefault(c => c.Name == product?.CategoryName).Slug ?? "";
+
+    private string LoginUrl => $"Account/Login?ReturnUrl={Uri.EscapeDataString("/product/" + ProductId)}";
+
+    protected override Task OnParametersSetAsync()
     {
         loaded = false;
         product = null;
+        error = null;
+        message = null;
+        qty = 1;
+        return Task.CompletedTask;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -62,19 +158,31 @@ else
             return;
         }
         loaded = true;
-        product = await Api.GetProductAsync(ProductId);
-        error = product is null ? "Product not found." : null;
+        try
+        {
+            product = await Api.GetProductAsync(ProductId);
+        }
+        catch
+        {
+            product = null;
+        }
+        error = product is null ? "We couldn't find that product." : null;
         StateHasChanged();
     }
 
-    private async Task Add()
+    private async Task Add(bool buyNow)
     {
+        busy = true;
+        message = null;
+        needsLogin = false;
         var (cart, err) = await Api.AddToCartAsync(ProductId, qty);
+        busy = false;
         if (err is not null)
         {
-            message = err.Contains("401") ? "Please login as a customer first." : err;
+            needsLogin = err.Contains("401");
+            message = needsLogin ? "Please sign in to add items to your cart." : err;
             return;
         }
-        Nav.NavigateTo("cart");
+        Nav.NavigateTo(buyNow ? "checkout" : "cart");
     }
 }
