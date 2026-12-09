@@ -1,0 +1,52 @@
+@page "/orders"
+@attribute [Authorize]
+@inject ShopApiClient Api
+
+<PageTitle>Orders · ECB</PageTitle>
+<h1 class="h3">Orders</h1>
+@if (orders is null)
+{
+    <p>Loading…</p>
+}
+else if (orders.Count == 0)
+{
+    <div class="alert alert-secondary">No orders yet.</div>
+}
+else
+{
+    <div class="list-group">
+        @foreach (var o in orders)
+        {
+            <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center" href="@($"orders/{o.Id}")">
+                <div>
+                    <div class="fw-semibold">@o.OrderNumber</div>
+                    <div class="small text-muted">@o.CreatedAt.ToLocalTime().ToString("g") · @o.ItemCount item(s)</div>
+                </div>
+                <div class="text-end">
+                    <div>₹@o.Total.ToString("N0")</div>
+                    <span class="badge text-bg-primary">@Friendly(o.Status)</span>
+                </div>
+            </a>
+        }
+    </div>
+}
+
+@code {
+    private List<OrderSummaryDto>? orders;
+    private bool loaded;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || loaded) return;
+        loaded = true;
+        orders = await Api.GetOrdersAsync() ?? [];
+        StateHasChanged();
+    }
+
+    private static string Friendly(string status) => status switch
+    {
+        "PendingPayment" => "Awaiting payment",
+        "OutForDelivery" => "Out for delivery",
+        _ => status
+    };
+}

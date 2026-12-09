@@ -1,0 +1,39 @@
+﻿@inherits LayoutComponentBase
+
+<div class="store-shell">
+    <NavMenu />
+    <main class="store-main">
+        <div class="container-xl py-4 py-md-5">
+            @Body
+        </div>
+    </main>
+    <footer class="store-footer">
+        <div class="container-xl">
+            <div class="row g-4">
+                <div class="col-12 col-md-4">
+                    <div class="footer-brand">ECB</div>
+                    <p class="mb-0 footer-muted">A curated marketplace for everyday essentials.</p>
+                </div>
+                <div class="col-6 col-md-4">
+                    <div class="footer-heading">Shop</div>
+                    <a href="">All products</a>
+                    <a href="orders">Track an order</a>
+                    <a href="cart">Your bag</a>
+                </div>
+                <div class="col-6 col-md-4">
+                    <div class="footer-heading">Account</div>
+                    <a href="Account/Login" data-enhance-nav="false">Sign in</a>
+                    <a href="Account/Register" data-enhance-nav="false">Create account</a>
+                    <a href="seller/products">Sell on ECB</a>
+                </div>
+            </div>
+            <div class="footer-bottom">© @DateTime.UtcNow.Year ECB. All rights reserved.</div>
+        </div>
+    </footer>
+</div>
+
+<div id="blazor-error-ui" data-nosnippet>
+    An unhandled error has occurred.
+    <a href="." class="reload">Reload</a>
+    <span class="dismiss">🗙</span>
+</div>

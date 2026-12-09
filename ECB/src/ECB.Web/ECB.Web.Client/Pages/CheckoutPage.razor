@@ -1,0 +1,99 @@
+@page "/checkout"
+@attribute [Authorize]
+@inject ShopApiClient Api
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+
+<PageTitle>Checkout · ECB</PageTitle>
+<h1 class="h3">Checkout</h1>
+<p class="text-muted">Enter your delivery details to complete the order.</p>
+@if (!string.IsNullOrEmpty(error))
+{
+    <div class="alert alert-danger">@error</div>
+}
+<EditForm Model="form" OnValidSubmit="Pay">
+    <DataAnnotationsValidator />
+    <div class="row g-3">
+        <div class="col-12 col-md-6"><label class="form-label">Name</label><InputText class="form-control" @bind-Value="form.ShippingName" /></div>
+        <div class="col-12 col-md-6"><label class="form-label">Phone</label><InputText class="form-control" @bind-Value="form.Phone" /></div>
+        <div class="col-12"><label class="form-label">Address</label><InputText class="form-control" @bind-Value="form.Address" /></div>
+        <div class="col-12 col-md-4"><label class="form-label">City</label><InputText class="form-control" @bind-Value="form.City" /></div>
+        <div class="col-12 col-md-4"><label class="form-label">State</label><InputText class="form-control" @bind-Value="form.State" /></div>
+        <div class="col-12 col-md-4"><label class="form-label">PIN</label><InputText class="form-control" @bind-Value="form.Pin" /></div>
+    </div>
+    <ValidationSummary class="text-danger mt-2" />
+    <button class="btn btn-primary mt-3" type="submit" disabled="@busy">Place order & pay</button>
+</EditForm>
+
+@code {
+    private readonly CheckoutForm form = new();
+    private string? error;
+    private bool busy;
+
+    private async Task Pay()
+    {
+        busy = true;
+        error = null;
+        var (start, err) = await Api.CheckoutAsync(new CheckoutRequestDto(form.ShippingName, form.Address, form.City, form.State, form.Pin, form.Phone));
+        if (err is not null || start is null)
+        {
+            error = err ?? "Checkout failed.";
+            busy = false;
+            return;
+        }
+
+        if (!start.RazorpayConfigured)
+        {
+            var (paid, payErr) = await Api.DemoPayAsync(start.OrderId);
+            busy = false;
+            if (payErr is not null)
+            {
+                error = payErr;
+                return;
+            }
+            Nav.NavigateTo($"orders/{start.OrderId}");
+            return;
+        }
+
+        var result = await JS.InvokeAsync<RazorpayResult?>("ecbPay", new
+        {
+            key = start.RazorpayKey,
+            amount = (int)(start.Amount * 100),
+            currency = "INR",
+            description = start.OrderNumber,
+            order_id = start.RazorpayOrderId
+        });
+        if (result is null)
+        {
+            error = "Payment was cancelled. Track the pending order from My orders.";
+            busy = false;
+            Nav.NavigateTo("orders");
+            return;
+        }
+        var (verified, vErr) = await Api.VerifyAsync(start.OrderId, result.razorpay_order_id, result.razorpay_payment_id, result.razorpay_signature);
+        busy = false;
+        if (vErr is not null)
+        {
+            error = vErr;
+            return;
+        }
+        Nav.NavigateTo($"orders/{start.OrderId}");
+    }
+
+    private sealed class CheckoutForm
+    {
+        [System.ComponentModel.DataAnnotations.Required] public string ShippingName { get; set; } = "";
+        [System.ComponentModel.DataAnnotations.Required] public string Address { get; set; } = "";
+        [System.ComponentModel.DataAnnotations.Required] public string City { get; set; } = "";
+        [System.ComponentModel.DataAnnotations.Required] public string State { get; set; } = "";
+        [System.ComponentModel.DataAnnotations.Required] public string Pin { get; set; } = "";
+        [System.ComponentModel.DataAnnotations.Required] public string Phone { get; set; } = "";
+    }
+
+    private sealed class RazorpayResult
+    {
+        public string razorpay_order_id { get; set; } = "";
+        public string razorpay_payment_id { get; set; } = "";
+        public string razorpay_signature { get; set; } = "";
+    }
+}

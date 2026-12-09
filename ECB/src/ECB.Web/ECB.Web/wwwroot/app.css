@@ -1,0 +1,136 @@
+html, body {
+    font-family: "DM Sans", "Segoe UI", sans-serif;
+    background: #f6f4f0;
+    color: #1c1a17;
+}
+
+h1, h2, h3, .navbar-brand {
+    letter-spacing: -0.02em;
+}
+
+.store-hero {
+    background: linear-gradient(135deg, #1c1a17 0%, #3a342c 100%);
+    color: #f4efe6;
+    border-radius: 1.1rem;
+    padding: 1.6rem 1.4rem;
+    margin-bottom: 1.5rem;
+}
+.store-hero p { color: #cfc8bc; margin-bottom: 0; }
+
+.product-card {
+    border: 1px solid #e7e1d6;
+    border-radius: 0.9rem;
+    overflow: hidden;
+    background: #fff;
+    box-shadow: none;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.product-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 24px rgba(28, 26, 23, 0.08);
+}
+.product-card img { aspect-ratio: 1; object-fit: cover; width: 100%; background: #eeeae3; }
+.product-card .card-body { padding: 0.9rem 1rem 1.1rem; }
+.product-meta { font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; color: #8a847a; }
+.sale-badge {
+    position: absolute;
+    top: 0.7rem;
+    left: 0.7rem;
+    background: #1c1a17;
+    color: #f4efe6;
+    font-size: 0.72rem;
+    padding: 0.2rem 0.45rem;
+    border-radius: 999px;
+}
+.price { font-weight: 700; color: #1c1a17; }
+.compare { text-decoration: line-through; color: #9a9388; font-size: 0.9rem; }
+
+.filter-card {
+    position: sticky;
+    top: 5rem;
+    border: 1px solid #e7e1d6;
+    border-radius: 0.9rem;
+    background: #fff;
+    box-shadow: none;
+}
+.filter-card .form-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #5e5952;
+    margin-bottom: 0.25rem;
+}
+
+.card {
+    border-color: #e7e1d6;
+    border-radius: 0.9rem;
+}
+
+.btn-primary {
+    color: #fff;
+    background-color: #1c1a17;
+    border-color: #1c1a17;
+}
+.btn-primary:hover, .btn-primary:focus {
+    background-color: #3a342c;
+    border-color: #3a342c;
+    color: #fff;
+}
+.btn-outline-primary {
+    color: #1c1a17;
+    border-color: #1c1a17;
+}
+.btn-outline-primary:hover {
+    background: #1c1a17;
+    border-color: #1c1a17;
+    color: #fff;
+}
+
+a, .btn-link { color: #5b4a32; }
+
+.timeline { border-left: 3px solid #e7e1d6; margin-left: 0.6rem; padding-left: 1rem; }
+.timeline-step { position: relative; margin-bottom: 0.9rem; }
+.timeline-step::before {
+    content: "";
+    position: absolute;
+    left: -1.28rem;
+    top: 0.35rem;
+    width: 0.7rem;
+    height: 0.7rem;
+    border-radius: 50%;
+    background: #e7e1d6;
+}
+.timeline-step.done::before { background: #2f6b4f; }
+.timeline-step.current::before { background: #c4a574; }
+
+.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
+  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.2rem rgba(196, 165, 116, 0.45);
+}
+
+.content { padding-top: 1.1rem; }
+h1:focus { outline: none; }
+.valid.modified:not([type=checkbox]) { outline: 1px solid #2f6b4f; }
+.invalid { outline: 1px solid #b42318; }
+.validation-message { color: #b42318; }
+
+.blazor-error-boundary {
+    background: #b32121;
+    padding: 1rem 1rem 1rem 1.2rem;
+    color: white;
+}
+.blazor-error-boundary::after { content: "An error has occurred."; }
+.darker-border-checkbox.form-check-input { border-color: #929292; }
+.form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
+    color: var(--bs-secondary-color);
+    text-align: end;
+}
+.form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
+    text-align: start;
+}
+
+.auth-panel {
+    max-width: 28rem;
+    background: #fff;
+    border: 1px solid #e7e1d6;
+    border-radius: 1rem;
+    padding: 1.5rem;
+}

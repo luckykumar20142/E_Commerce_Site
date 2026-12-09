@@ -1,0 +1,125 @@
+@page "/orders/{OrderId:int}"
+@attribute [Authorize]
+@inject ShopApiClient Api
+
+<PageTitle>Track order · ECB</PageTitle>
+@if (order is null)
+{
+    <p>@(error ?? "Loading…")</p>
+}
+else
+{
+    <h1 class="h3">@order.OrderNumber</h1>
+    <p class="text-muted">@order.ShippingName · @order.Address, @order.City, @order.State @order.Pin · @order.Phone</p>
+    <div class="row g-4">
+        <div class="col-12 col-lg-5">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h2 class="h6">Tracking</h2>
+                    <div class="timeline">
+                        @foreach (var step in Steps(order))
+                        {
+                            <div class="timeline-step @(step.Css)">
+                                <div class="fw-semibold">@step.Label</div>
+                                <div class="small text-muted">@(step.At?.ToLocalTime().ToString("g") ?? "Pending")</div>
+                            </div>
+                        }
+                    </div>
+                    <AuthorizeView Roles="Seller">
+                        @if (NextStatus(order.Status) is string next)
+                        {
+                            <button class="btn btn-outline-primary btn-sm mt-2" @onclick="() => Advance(next)">Mark @Friendly(next)</button>
+                        }
+                    </AuthorizeView>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-lg-7">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h2 class="h6">Items</h2>
+                    @foreach (var line in order.Lines)
+                    {
+                        <div class="d-flex justify-content-between border-bottom py-2">
+                            <div>@line.ProductName × @line.Quantity</div>
+                            <div>₹@line.LineTotal.ToString("N0")</div>
+                        </div>
+                    }
+                    <div class="d-flex justify-content-between mt-2"><span>Subtotal</span><span>₹@order.Subtotal.ToString("N0")</span></div>
+                    <AuthorizeView Roles="Admin,Ops,Seller">
+                        <div class="d-flex justify-content-between"><span>Fees</span><span>₹@order.CommissionAmount.ToString("N2")</span></div>
+                    </AuthorizeView>
+                    <div class="d-flex justify-content-between fw-bold"><span>Total</span><span>₹@order.Total.ToString("N0")</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public int OrderId { get; set; }
+    private OrderDetailDto? order;
+    private string? error;
+    private bool loaded;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (loaded) return;
+        loaded = true;
+        order = await Api.GetOrderAsync(OrderId);
+        error = order is null ? "Order not found." : null;
+        StateHasChanged();
+    }
+
+    private async Task Advance(string status)
+    {
+        error = await Api.UpdateStatusAsync(OrderId, status);
+        loaded = false;
+        order = await Api.GetOrderAsync(OrderId);
+        loaded = true;
+    }
+
+    private static string? NextStatus(string status) => status switch
+    {
+        "Paid" => "Packed",
+        "Packed" => "Shipped",
+        "Shipped" => "OutForDelivery",
+        "OutForDelivery" => "Delivered",
+        _ => null
+    };
+
+    private static string Friendly(string status) => status switch
+    {
+        "PendingPayment" => "Order placed",
+        "Paid" => "Paid",
+        "Packed" => "Packed",
+        "Shipped" => "Shipped",
+        "OutForDelivery" => "Out for delivery",
+        "Delivered" => "Delivered",
+        "Cancelled" => "Cancelled",
+        _ => status
+    };
+
+    private static IEnumerable<(string Label, DateTime? At, string Css)> Steps(OrderDetailDto o)
+    {
+        var list = new (string Key, string Label, DateTime? At)[]
+        {
+            ("PendingPayment", "Placed", o.CreatedAt),
+            ("Paid", "Paid", o.PaidAt),
+            ("Packed", "Packed", o.PackedAt),
+            ("Shipped", "Shipped", o.ShippedAt),
+            ("OutForDelivery", "Out for delivery", o.OutForDeliveryAt),
+            ("Delivered", "Delivered", o.DeliveredAt)
+        };
+        var current = o.Status;
+        var seenCurrent = false;
+        foreach (var step in list)
+        {
+            string css;
+            if (step.At is not null) css = "done";
+            else if (!seenCurrent && step.Key == current) { css = "current"; seenCurrent = true; }
+            else css = "";
+            yield return (step.Label, step.At, css);
+        }
+    }
+}

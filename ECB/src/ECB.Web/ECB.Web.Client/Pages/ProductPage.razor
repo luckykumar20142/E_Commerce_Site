@@ -1,0 +1,80 @@
+@page "/product/{ProductId:int}"
+@inject ShopApiClient Api
+@inject NavigationManager Nav
+
+<PageTitle>@(product?.Name ?? "Product") · ECB</PageTitle>
+
+@if (product is null)
+{
+    <p>@(error ?? "Loading…")</p>
+}
+else
+{
+    <div class="row g-4">
+        <div class="col-12 col-md-5">
+            <img class="img-fluid rounded shadow-sm w-100" src="@product.ImageUrl" alt="@product.Name" />
+        </div>
+        <div class="col-12 col-md-7">
+            <div class="product-meta mb-2">@product.Brand · @product.CategoryName</div>
+            <h1 class="h3 mb-2">@product.Name</h1>
+            <div class="text-muted mb-3">Sold by @product.ShopName · @product.Rating.ToString("0.0") from @product.ReviewCount reviews</div>
+            <div class="mb-3">
+                <span class="fs-3 price">₹@product.Price.ToString("N0")</span>
+                @if (product.CompareAtPrice is decimal compare)
+                {
+                    <span class="compare ms-2">₹@compare.ToString("N0")</span>
+                }
+            </div>
+            <p>@product.Description</p>
+            <p class="@(product.Stock > 0 ? "text-success" : "text-danger")">
+                @(product.Stock > 0 ? $"{product.Stock} in stock" : "Out of stock")
+            </p>
+            @if (!string.IsNullOrEmpty(message))
+            {
+                <div class="alert alert-info">@message</div>
+            }
+            <div class="d-flex gap-2">
+                <InputNumber class="form-control" style="max-width:6rem" @bind-Value="qty" min="1" />
+                <button class="btn btn-primary" disabled="@(product.Stock <= 0)" @onclick="Add">Add to cart</button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public int ProductId { get; set; }
+    private ProductDetailDto? product;
+    private string? error;
+    private string? message;
+    private int qty = 1;
+    private bool loaded;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        loaded = false;
+        product = null;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (loaded)
+        {
+            return;
+        }
+        loaded = true;
+        product = await Api.GetProductAsync(ProductId);
+        error = product is null ? "Product not found." : null;
+        StateHasChanged();
+    }
+
+    private async Task Add()
+    {
+        var (cart, err) = await Api.AddToCartAsync(ProductId, qty);
+        if (err is not null)
+        {
+            message = err.Contains("401") ? "Please login as a customer first." : err;
+            return;
+        }
+        Nav.NavigateTo("cart");
+    }
+}

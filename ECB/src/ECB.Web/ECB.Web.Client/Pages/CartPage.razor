@@ -1,0 +1,75 @@
+@page "/cart"
+@attribute [Authorize]
+@inject ShopApiClient Api
+@inject NavigationManager Nav
+
+<PageTitle>Cart · ECB</PageTitle>
+<h1 class="h3">Cart</h1>
+@if (!string.IsNullOrEmpty(error))
+{
+    <div class="alert alert-danger">@error</div>
+}
+else if (items is null)
+{
+    <p>Loading…</p>
+}
+else if (items.Count == 0)
+{
+    <div class="alert alert-secondary">Your cart is empty. <a href="">Continue shopping</a></div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead><tr><th>Item</th><th>Price</th><th>Qty</th><th>Total</th></tr></thead>
+            <tbody>
+            @foreach (var item in items)
+            {
+                <tr>
+                    <td>
+                        <div class="d-flex gap-2 align-items-center">
+                            <img src="@item.ImageUrl" alt="" width="56" height="56" class="rounded" />
+                            <a href="@($"product/{item.ProductId}")">@item.Name</a>
+                        </div>
+                    </td>
+                    <td>₹@item.Price.ToString("N0")</td>
+                    <td>
+                        <div class="d-flex gap-1">
+                            <button class="btn btn-sm btn-outline-secondary" @onclick="() => Change(item, item.Quantity - 1)">-</button>
+                            <span class="px-2">@item.Quantity</span>
+                            <button class="btn btn-sm btn-outline-secondary" @onclick="() => Change(item, item.Quantity + 1)">+</button>
+                        </div>
+                    </td>
+                    <td>₹@((item.Price * item.Quantity).ToString("N0"))</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    <div class="d-flex justify-content-between align-items-center">
+        <strong>Subtotal ₹@items.Sum(i => i.Price * i.Quantity).ToString("N0")</strong>
+        <a class="btn btn-primary" href="checkout">Checkout</a>
+    </div>
+}
+
+@code {
+    private List<CartItemDto>? items;
+    private string? error;
+    private bool loaded;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || loaded) return;
+        loaded = true;
+        items = await Api.GetCartAsync();
+        error = items is null ? "Please sign in to view your cart." : null;
+        StateHasChanged();
+    }
+
+    private async Task Change(CartItemDto item, int qty)
+    {
+        var (cart, err) = await Api.UpdateCartAsync(item.Id, qty);
+        if (err is not null) error = err;
+        else items = cart;
+    }
+}

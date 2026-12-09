@@ -1,0 +1,51 @@
+.page, .store-shell { min-height: 100vh; }
+.store-shell { display: flex; flex-direction: column; background: #f6f4f0; }
+.store-main { flex: 1; }
+.store-footer {
+    background: #161513;
+    color: #ece8e1;
+    padding: 2.5rem 0 1.25rem;
+    margin-top: auto;
+}
+.store-footer a {
+    display: block;
+    color: #cfc8bc;
+    text-decoration: none;
+    font-size: 0.92rem;
+    margin-bottom: 0.4rem;
+}
+.store-footer a:hover { color: #fff; }
+.footer-brand {
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    margin-bottom: 0.5rem;
+}
+.footer-heading {
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #9a9388;
+    margin-bottom: 0.75rem;
+}
+.footer-muted { color: #b7b0a5; font-size: 0.92rem; max-width: 16rem; }
+.footer-bottom {
+    border-top: 1px solid #2c2a27;
+    margin-top: 1.75rem;
+    padding-top: 1rem;
+    color: #8d877d;
+    font-size: 0.8rem;
+}
+#blazor-error-ui {
+    color-scheme: light only;
+    background: #fff6d5;
+    bottom: 0;
+    box-shadow: 0 -1px 2px rgba(0, 0, 0, 0.2);
+    box-sizing: border-box;
+    display: none;
+    left: 0;
+    padding: 0.6rem 1.25rem 0.7rem 1.25rem;
+    position: fixed;
+    width: 100%;
+    z-index: 1000;
+}
+#blazor-error-ui .dismiss { cursor: pointer; position: absolute; right: 0.75rem; top: 0.5rem; }

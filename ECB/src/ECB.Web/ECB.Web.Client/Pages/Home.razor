@@ -1,0 +1,192 @@
+﻿@page "/"
+@inject ShopApiClient Api
+
+<PageTitle>Shop · ECB</PageTitle>
+
+<div class="store-hero">
+    <h1 class="h3 mb-2">Thoughtful goods, delivered</h1>
+    <p>Browse by category, brand, price and rating. Secure checkout when you are ready.</p>
+</div>
+
+<div class="row g-4">
+    <div class="col-12 col-lg-3">
+        <div class="card filter-card">
+            <div class="card-body">
+                <h2 class="h6 mb-3">Refine</h2>
+                <label class="form-label">Search</label>
+                <InputText class="form-control mb-2" @bind-Value="q" placeholder="Name, brand, keyword" />
+                <label class="form-label">Category</label>
+                <select class="form-select mb-2" @bind="categoryId">
+                    <option value="0">All categories</option>
+                    @if (filters is not null)
+                    {
+                        foreach (var c in filters.Categories)
+                        {
+                            <option value="@c.Id">@c.Name</option>
+                        }
+                    }
+                </select>
+                <label class="form-label">Brand</label>
+                <select class="form-select mb-2" @bind="brand">
+                    <option value="">All brands</option>
+                    @if (filters is not null)
+                    {
+                        foreach (var b in filters.Brands)
+                        {
+                            <option value="@b">@b</option>
+                        }
+                    }
+                </select>
+                <div class="row g-2">
+                    <div class="col-6">
+                        <label class="form-label">Min ₹</label>
+                        <InputNumber class="form-control" @bind-Value="minPrice" />
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label">Max ₹</label>
+                        <InputNumber class="form-control" @bind-Value="maxPrice" />
+                    </div>
+                </div>
+                <label class="form-label mt-2">Min rating</label>
+                <select class="form-select mb-2" @bind="minRating">
+                    <option value="0">Any</option>
+                    <option value="3">3★ & up</option>
+                    <option value="4">4★ & up</option>
+                    <option value="4.5">4.5★ & up</option>
+                </select>
+                <div class="form-check mb-2">
+                    <InputCheckbox class="form-check-input" @bind-Value="inStock" id="inStock" />
+                    <label class="form-check-label" for="inStock">In stock only</label>
+                </div>
+                <label class="form-label">Sort</label>
+                <select class="form-select mb-3" @bind="sort">
+                    <option value="featured">Featured</option>
+                    <option value="price_asc">Price: low to high</option>
+                    <option value="price_desc">Price: high to low</option>
+                    <option value="newest">Newest</option>
+                    <option value="rating">Customer rating</option>
+                </select>
+                <button class="btn btn-primary w-100" @onclick="LoadAsync">Apply</button>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-lg-9">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h1 class="h4 mb-0 fw-semibold">All products</h1>
+            @if (pageData is not null)
+            {
+                <span class="text-muted small">@pageData.Total items</span>
+            }
+        </div>
+        @if (!string.IsNullOrEmpty(error))
+        {
+            <div class="alert alert-danger">@error</div>
+        }
+        else if (pageData is null)
+        {
+            <p>Loading products…</p>
+        }
+        else if (pageData.Items.Count == 0)
+        {
+            <div class="alert alert-secondary">No products match these filters.</div>
+        }
+        else
+        {
+            <div class="row g-3">
+                @foreach (var p in pageData.Items)
+                {
+                    <div class="col-6 col-md-4">
+                        <a class="card product-card h-100 text-decoration-none text-dark position-relative" href="@($"product/{p.Id}")">
+                            @if (p.CompareAtPrice is decimal compare && compare > p.Price)
+                            {
+                                <span class="sale-badge">Save @(((compare - p.Price) / compare * 100).ToString("0"))%</span>
+                            }
+                            <img src="@p.ImageUrl" alt="@p.Name" />
+                            <div class="card-body">
+                                <div class="product-meta mb-1">@p.Brand</div>
+                                <div class="fw-medium mb-1">@p.Name</div>
+                                <div class="d-flex align-items-baseline gap-2">
+                                    <span class="price">₹@p.Price.ToString("N0")</span>
+                                    @if (p.CompareAtPrice is decimal was)
+                                    {
+                                        <span class="compare">₹@was.ToString("N0")</span>
+                                    }
+                                </div>
+                                <div class="small text-muted mt-1">@p.Rating.ToString("0.0") · @p.ReviewCount reviews</div>
+                            </div>
+                        </a>
+                    </div>
+                }
+            </div>
+            <div class="d-flex justify-content-center gap-2 mt-4">
+                <button class="btn btn-outline-primary btn-sm" disabled="@(pageNumber <= 1)" @onclick="Prev">Previous</button>
+                <span class="align-self-center small">Page @pageNumber</span>
+                <button class="btn btn-outline-primary btn-sm" disabled="@(pageData.Items.Count < pageData.PageSize)" @onclick="Next">Next</button>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private FilterOptionsDto? filters;
+    private PagedProductsDto? pageData;
+    private string? error;
+    private string q = "";
+    private int categoryId;
+    private string brand = "";
+    private decimal? minPrice;
+    private decimal? maxPrice;
+    private double minRating;
+    private bool inStock;
+    private string sort = "featured";
+    private int pageNumber = 1;
+    private bool loaded;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || loaded)
+        {
+            return;
+        }
+        loaded = true;
+        filters = await Api.GetFiltersAsync();
+        await LoadAsync();
+        StateHasChanged();
+    }
+
+    private async Task LoadAsync()
+    {
+        error = null;
+        try
+        {
+            var qs = $"?q={Uri.EscapeDataString(q)}&page={pageNumber}&pageSize=12&sort={Uri.EscapeDataString(sort)}";
+            if (categoryId > 0) qs += $"&categoryId={categoryId}";
+            if (!string.IsNullOrWhiteSpace(brand)) qs += $"&brand={Uri.EscapeDataString(brand)}";
+            if (minPrice is not null) qs += $"&minPrice={minPrice}";
+            if (maxPrice is not null) qs += $"&maxPrice={maxPrice}";
+            if (minRating > 0) qs += $"&minRating={minRating}";
+            if (inStock) qs += "&inStock=true";
+            pageData = await Api.SearchAsync(qs);
+            if (pageData is null)
+            {
+                error = "Could not load the catalog. Is SQL Server LocalDB running?";
+            }
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+        }
+    }
+
+    private async Task Prev()
+    {
+        pageNumber = Math.Max(1, pageNumber - 1);
+        await LoadAsync();
+    }
+
+    private async Task Next()
+    {
+        pageNumber++;
+        await LoadAsync();
+    }
+}

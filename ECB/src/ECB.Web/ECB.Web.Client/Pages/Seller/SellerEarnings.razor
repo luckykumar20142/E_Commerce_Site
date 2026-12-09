@@ -1,0 +1,33 @@
+@page "/seller/earnings"
+@attribute [Authorize(Roles = "Seller")]
+@inject ShopApiClient Api
+
+<PageTitle>Earnings · ECB</PageTitle>
+<h1 class="h3">Payouts</h1>
+<p class="text-muted">Sales and net payout for fulfilled orders.</p>
+@if (data is null)
+{
+    <p>Loading…</p>
+}
+else
+{
+    <div class="row g-3">
+        <div class="col-6 col-md-3"><div class="card"><div class="card-body"><div class="small text-muted">Gross</div><div class="h4">₹@data.GrossSales.ToString("N0")</div></div></div></div>
+                    <div class="col-6 col-md-3"><div class="card"><div class="card-body"><div class="small text-muted">Fees</div><div class="h4">₹@data.Commission.ToString("N0")</div></div></div></div>
+        <div class="col-6 col-md-3"><div class="card"><div class="card-body"><div class="small text-muted">Your payout</div><div class="h4">₹@data.NetPayout.ToString("N0")</div></div></div></div>
+        <div class="col-6 col-md-3"><div class="card"><div class="card-body"><div class="small text-muted">Orders</div><div class="h4">@data.OrderCount</div></div></div></div>
+    </div>
+    <a class="btn btn-outline-primary mt-3" href="orders">View seller orders</a>
+}
+
+@code {
+    private SellerEarningsDto? data;
+    private bool loaded;
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || loaded) return;
+        loaded = true;
+        data = await Api.GetEarningsAsync();
+        StateHasChanged();
+    }
+}

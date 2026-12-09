@@ -1,0 +1,66 @@
+﻿@implements IDisposable
+@inject NavigationManager NavigationManager
+
+<nav class="navbar navbar-expand-lg store-nav sticky-top">
+    <div class="container-xl">
+        <a class="navbar-brand" href="">ECB</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#storeNav" aria-controls="storeNav" aria-expanded="false" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="storeNav">
+            <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                <li class="nav-item"><NavLink class="nav-link" href="" Match="NavLinkMatch.All">Shop</NavLink></li>
+                <AuthorizeView>
+                    <Authorized>
+                        <li class="nav-item"><NavLink class="nav-link" href="orders">Orders</NavLink></li>
+                    </Authorized>
+                </AuthorizeView>
+                <AuthorizeView Roles="Seller">
+                    <li class="nav-item"><NavLink class="nav-link" href="seller/products">Catalogue</NavLink></li>
+                    <li class="nav-item"><NavLink class="nav-link" href="seller/earnings">Payouts</NavLink></li>
+                </AuthorizeView>
+                <AuthorizeView Roles="Admin">
+                    <li class="nav-item"><NavLink class="nav-link" href="admin/commission">Settings</NavLink></li>
+                </AuthorizeView>
+                <AuthorizeView Roles="Ops,Admin">
+                    <li class="nav-item"><NavLink class="nav-link" href="ops">Operations</NavLink></li>
+                </AuthorizeView>
+            </ul>
+            <div class="d-flex flex-column flex-lg-row gap-2 align-items-lg-center nav-actions">
+                <a class="nav-quiet" href="cart">Bag</a>
+                <AuthorizeView>
+                    <Authorized>
+                        <a class="nav-quiet" href="Account/Manage" data-enhance-nav="false">Account</a>
+                        <form action="Account/Logout" method="post" class="m-0">
+                            <AntiforgeryToken />
+                            <input type="hidden" name="ReturnUrl" value="@currentUrl" />
+                            <button type="submit" class="nav-quiet-btn">Sign out</button>
+                        </form>
+                    </Authorized>
+                    <NotAuthorized>
+                        <a class="nav-quiet" href="Account/Login" data-enhance-nav="false">Sign in</a>
+                        <a class="btn btn-accent btn-sm" href="Account/Register" data-enhance-nav="false">Create account</a>
+                    </NotAuthorized>
+                </AuthorizeView>
+            </div>
+        </div>
+    </div>
+</nav>
+
+@code {
+    private string? currentUrl;
+
+    protected override void OnInitialized()
+    {
+        currentUrl = NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
+        NavigationManager.LocationChanged += OnLocationChanged;
+    }
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        currentUrl = NavigationManager.ToBaseRelativePath(e.Location);
+        StateHasChanged();
+    }
+
+    public void Dispose() => NavigationManager.LocationChanged -= OnLocationChanged;
+}

@@ -1,0 +1,37 @@
+@page "/admin/commission"
+@attribute [Authorize(Roles = "Admin")]
+@inject ShopApiClient Api
+
+<PageTitle>Settings · Admin</PageTitle>
+<h1 class="h3">Marketplace settings</h1>
+<p class="text-muted">Adjust internal fee rate for new orders only.</p>
+@if (!string.IsNullOrEmpty(message))
+{
+    <div class="alert alert-info">@message</div>
+}
+<div class="row">
+    <div class="col-12 col-md-4">
+        <label class="form-label">Fee %</label>
+        <InputNumber class="form-control" @bind-Value="percent" />
+        <button class="btn btn-primary mt-3" @onclick="Save">Save</button>
+    </div>
+</div>
+
+@code {
+    private decimal percent = 10;
+    private string? message;
+    private bool loaded;
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || loaded) return;
+        loaded = true;
+        var dto = await Api.GetAdminCommissionAsync();
+        if (dto is not null) percent = dto.Percent;
+        StateHasChanged();
+    }
+
+    private async Task Save()
+    {
+        message = await Api.SaveCommissionAsync(percent) ?? "Settings saved.";
+    }
+}

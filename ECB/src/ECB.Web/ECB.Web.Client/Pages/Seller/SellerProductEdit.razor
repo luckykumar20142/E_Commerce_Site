@@ -1,0 +1,100 @@
+@page "/seller/products/new"
+@page "/seller/products/{ProductId:int}"
+@attribute [Authorize(Roles = "Seller")]
+@inject ShopApiClient Api
+@inject NavigationManager Nav
+
+<PageTitle>Product · Seller</PageTitle>
+<h1 class="h3">@(ProductId is null ? "New product" : "Edit product")</h1>
+@if (!string.IsNullOrEmpty(error))
+{
+    <div class="alert alert-danger">@error</div>
+}
+<EditForm Model="form" OnValidSubmit="Save">
+    <DataAnnotationsValidator />
+    <div class="row g-3">
+        <div class="col-12 col-md-8"><label class="form-label">Name</label><InputText class="form-control" @bind-Value="form.Name" /></div>
+        <div class="col-12 col-md-4">
+            <label class="form-label">Category</label>
+            <select class="form-select" @bind="form.CategoryId">
+                @if (filters is not null)
+                {
+                    foreach (var c in filters.Categories)
+                    {
+                        <option value="@c.Id">@c.Name</option>
+                    }
+                }
+            </select>
+        </div>
+        <div class="col-12"><label class="form-label">Description</label><InputTextArea class="form-control" @bind-Value="form.Description" /></div>
+        <div class="col-6 col-md-3"><label class="form-label">Brand</label><InputText class="form-control" @bind-Value="form.Brand" /></div>
+        <div class="col-6 col-md-3"><label class="form-label">Price ₹</label><InputNumber class="form-control" @bind-Value="form.Price" /></div>
+        <div class="col-6 col-md-3"><label class="form-label">Compare-at ₹</label><InputNumber class="form-control" @bind-Value="form.CompareAtPrice" /></div>
+        <div class="col-6 col-md-3"><label class="form-label">Stock</label><InputNumber class="form-control" @bind-Value="form.Stock" /></div>
+        <div class="col-12"><label class="form-label">Image URL</label><InputText class="form-control" @bind-Value="form.ImageUrl" /></div>
+        <div class="col-12 form-check">
+            <InputCheckbox class="form-check-input" @bind-Value="form.IsActive" id="active" />
+            <label class="form-check-label" for="active">Listed for sale</label>
+        </div>
+    </div>
+    <button class="btn btn-primary mt-3" type="submit">Save</button>
+</EditForm>
+
+@code {
+    [Parameter] public int? ProductId { get; set; }
+    private FilterOptionsDto? filters;
+    private readonly FormModel form = new();
+    private string? error;
+    private bool loaded;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || loaded) return;
+        loaded = true;
+        filters = await Api.GetFiltersAsync();
+        if (ProductId is int id)
+        {
+            var existing = await Api.GetSellerProductAsync(id);
+            if (existing is not null)
+            {
+                form.CategoryId = existing.CategoryId;
+                form.Name = existing.Name;
+                form.Description = existing.Description;
+                form.Brand = existing.Brand;
+                form.ImageUrl = existing.ImageUrl;
+                form.Price = existing.Price;
+                form.CompareAtPrice = existing.CompareAtPrice;
+                form.Stock = existing.Stock;
+                form.IsActive = existing.IsActive;
+            }
+        }
+        else if (filters?.Categories.Count > 0)
+        {
+            form.CategoryId = filters.Categories[0].Id;
+        }
+        StateHasChanged();
+    }
+
+    private async Task Save()
+    {
+        error = await Api.SaveSellerProductAsync(ProductId, new SellerProductDto(
+            form.CategoryId, form.Name, form.Description, form.Brand, form.ImageUrl, form.Price, form.CompareAtPrice, form.Stock, form.IsActive));
+        if (error is null)
+        {
+            Nav.NavigateTo("seller/products");
+        }
+    }
+
+    private sealed class FormModel
+    {
+        public int CategoryId { get; set; }
+        [System.ComponentModel.DataAnnotations.Required] public string Name { get; set; } = "";
+        public string Description { get; set; } = "";
+        public string Brand { get; set; } = "";
+        public string ImageUrl { get; set; } = "";
+        public decimal Price { get; set; }
+        public decimal? CompareAtPrice { get; set; }
+        public int Stock { get; set; }
+        public bool IsActive { get; set; } = true;
+    }
+}
